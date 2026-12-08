@@ -1,4 +1,4 @@
-# Statistics II Group Project: Concepts Guide
+# Statistics II Group Project: Concepts Guide (with Group 7 findings)
 
 A plain-language guide to the ideas behind each question of the food-outlet project (estimation, hypothesis tests, ANOVA, regression). Examples use the outlet data from the reference solutions.
 
@@ -55,6 +55,20 @@ We estimate the spread from the same sample, which adds uncertainty. The t-curve
 1. Independent observations.
 2. The sample mean is approximately normal (CLT, which is reliable at n of about 300 even with skewed data).
 
+### Our findings (Group 7, 1,491 outlets)
+
+| Outlet type | n | Mean orders/day | 95% CI | Width |
+|---|---|---|---|---|
+| Chain | 311 | 43.4 | 39.9 to 47.0 | 7.0 |
+| Cloud Kitchen | 469 | 45.0 | 42.0 to 48.1 | 6.0 |
+| Dine-in | 711 | 36.9 | 34.9 to 39.0 | 4.1 |
+
+- Critical t was about 1.97 for every type, because each group has 300+ outlets.
+- Cloud Kitchens and Chains overlap heavily, so the data cannot separate them.
+- Dine-in sits clearly below both (its upper limit, 39.0, is under the Cloud Kitchen lower limit and just under the Chain lower limit, 39.9).
+- Dine-in has the narrowest interval because it has the most outlets and the least variation.
+- **Business reading:** Dine-in outlets get roughly 6.5 to 8 fewer orders a day than the other two types.
+
 ---
 
 ## 2. Question 2: Hypothesis testing
@@ -104,6 +118,20 @@ With large samples, tiny gaps become "significant". Always report the **effect s
 4. Decide: reject or not.
 5. Translate into a business statement, including how big the effect is.
 
+### Our findings (Group 7)
+
+| Test | Result | Decision |
+|---|---|---|
+| (a) One-sample t, H1: mean < 3.8 | Mean 3.750; t = -6.256, df = 1490, p = 2.6e-10; Cohen's d = -0.16 | Reject H0 |
+| (b) Two-sample t (pooled) | No discount Rs 384.48 vs discount Rs 322.59; t = 7.974, df = 1489, p = 3.0e-15; 95% CI of the difference Rs 46.7 to 77.1 | Reject H0 |
+| (c) Paired t, food vs delivery | Mean difference 0.339; t = 29.281, df = 1490, p < 2.2e-16; 95% CI 0.316 to 0.362; d = 0.76 | Reject H0 |
+
+- **(a)** The mean rating is below target, but only by about 0.05 points. Statistically real, practically small.
+- **(b)** Levene p = 0.088 and the variance-ratio test p = 0.098, so equal variances were plausible and the pooled test was used. Welch gave the same answer (t = 7.924, p = 4.7e-15). Wilcoxon and the log-scale test agreed.
+  - Discounting outlets have about Rs 62 lower order value.
+  - Discounting is more common among Cloud Kitchens (69%) and Chains (59%) than Dine-in (45%), so outlet type may be mixed up with the discount effect. Q3(b) separates them.
+- **(c)** Food is rated about 0.34 points higher than delivery, a large effect. Delivery is the weaker part of the experience.
+
 ---
 
 ## 3. Question 3: Analysis of variance (ANOVA)
@@ -129,6 +157,37 @@ With large samples, tiny gaps become "significant". Always report the **effect s
 - **Main effect:** the average effect of one factor, ignoring the other.
 - **Type I vs Type III sums of squares:** when group sizes are unequal (unbalanced design), results can depend on the order factors are entered under Type I. Type III (marginal) tests do not, so we report them.
 - **Confounding resolved:** because outlet type is now in the model, the discount effect is measured *within* outlet types.
+
+### Our findings (Group 7)
+
+**3(a) One-way ANOVA, order value by zone**
+- F(4, 1486) = 10.32, p = 3.1e-8, so reject H0. Zone explains only 2.7% of the variation (eta squared = 0.027).
+- Variances were similar (Levene p = 0.115). Residuals were right-skewed, but Kruskal-Wallis (p = 1.0e-9) and the log-scale ANOVA (p = 1.7e-9) agreed.
+
+| Zone | n | Mean order value (Rs) |
+|---|---|---|
+| Central | 388 | 380.0 |
+| South | 222 | 367.4 |
+| West | 297 | 347.8 |
+| North | 333 | 339.9 |
+| East | 251 | 306.3 |
+
+- Tukey found five significant pairs: Central above East (+74), North (+40) and West (+32, borderline at p = 0.044); South above East (+61); West above East (+42).
+- North versus East was borderline (p = 0.058). South versus Central was not significant.
+- **Business reading:** East has the lowest order values, so it has the most room for order-value promotions.
+
+**3(b) Two-way ANOVA, outlet type x discount (Type III)**
+
+| Source | F | p |
+|---|---|---|
+| Outlet type | 91.98 (df 2, 1485) | < 0.0001 |
+| Discount | 42.60 (df 1, 1485) | < 0.0001 |
+| Interaction | 0.70 (df 2, 1485) | 0.496 |
+
+- The interaction is not significant, so we read the main effects. The discount gap is similar across types: about Rs 48 (Chain), Rs 64 (Cloud Kitchen) and Rs 43 (Dine-in). The log-scale interaction p was 0.087, still not significant.
+- Outlet type means: Chain Rs 425, Dine-in Rs 367, Cloud Kitchen Rs 275 (all pairs differ).
+- Discounting lowers order value by about Rs 62 raw, shrinking to about Rs 50 once outlet type is held fixed.
+- The design is unbalanced (cell sizes 129 to 392), which is why Type III tests were used.
 
 ---
 
@@ -175,6 +234,56 @@ A category with k levels becomes k − 1 yes/no (dummy) variables. One level is 
 - **Prediction interval:** range for a *single new outlet* (wide), because it adds individual outlet-to-outlet variation on top of model uncertainty.
 - Use a prediction interval when forecasting one outlet.
 - **Association, not causation:** the model describes how existing outlets differ. It does not prove that changing a feature will change an outlet's order value.
+
+### Our findings (Group 7)
+
+**Model fit**
+
+| | Model A: ln(order value) | Model B: overall rating |
+|---|---|---|
+| Predictors (coefficients) | 6 (14) | 6 (7) |
+| Overall F | 79.68 (14, 1476), p < 0.0001 | 43.44 (7, 1483), p < 0.0001 |
+| R-squared / adjusted | 0.431 / 0.425 | 0.170 / 0.166 |
+| Residual standard error | 0.319 (about 32% error) | 0.282 rating points |
+| Max GVIF | 1.39 | 1.25 |
+| Breusch-Pagan p / Shapiro p | 0.85 / 0.64 | 0.36 / 0.17 |
+
+**Model A (order value, percentage effects)**
+- Reference: Chain, Biryani, Central, non-veg, no discount.
+- Cloud Kitchen -34%, Dine-in -14%.
+- Cuisine vs Biryani: Fast Food -42%, Desserts -38%, South Indian -33%, Chinese -21%, North Indian -16%.
+- Zone vs Central: East -19%, North -10.5%, West -8%.
+- Pure vegetarian -6%, discount -14%.
+- Not significant: South zone (p = 0.46) and years on platform (p = 0.75).
+- Baseline (intercept) order value is about Rs 640.
+- Order value was modelled on the log scale because the raw residuals were skewed (1.16 vs 0.02 on the log scale).
+- Menu items was dropped because it overlaps with outlet type (GVIF about 6).
+
+**Model B (overall rating)**
+- Each extra minute of delivery time: -0.0093 rating points (10 minutes slower: -0.093).
+- Each extra year on platform: +0.011.
+- 10 more orders per day: +0.019.
+- Rs 100 higher order value: +0.040.
+- Dine-in vs Chain: -0.088.
+- Not significant: discount (p = 0.40) and Cloud Kitchen (p = 0.077).
+- The low R-squared is expected, because food and delivery ratings were excluded by design.
+- Cuisine, zone, pure veg and menu items added little (partial F p = 0.069).
+
+**4(c) Prediction for a typical outlet** (Dine-in, North Indian, Central zone, non-veg, with discount, 3.8 years)
+- Predicted order value: **Rs 400**.
+- 95% prediction interval for one outlet: **Rs 213 to 749**.
+- 95% confidence interval for the average of such outlets: Rs 380 to 421.
+- In-sample coverage of the prediction interval: 95.0%.
+
+| Scenario (one change from the typical outlet) | Predicted (Rs) |
+|---|---|
+| Typical outlet | 400 |
+| Cloud Kitchen | 307 |
+| Chain | 463 |
+| Drop the discount | 465 |
+| Pure vegetarian | 377 |
+| Biryani cuisine | 474 |
+| East zone | 323 |
 
 ---
 
